@@ -246,6 +246,10 @@
 
   footer { text-align: center; color: var(--ink-soft); font-size: 0.8em; margin-top: 30px; padding-bottom: 10px; }
 </style>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div class="app">
@@ -331,6 +335,21 @@ let dailyLogs = {}; // { "YYYY-MM-DD": { domainId: true/false } }
 let journalEntries = []; // [{date, text}]
 
 async function loadData() {
+  if (window.firebaseReady && window.db && window.userId) {
+    try {
+      const doc = await window.userDocRef().get();
+      if (doc.exists) {
+        const data = doc.data();
+        dailyLogs = data.dailyLogs || {};
+        journalEntries = data.journalEntries || [];
+        return;
+      } else {
+        dailyLogs = {};
+        journalEntries = [];
+        return;
+      }
+    } catch (e) { console.error('Erreur de lecture Firestore, repli local.', e); }
+  }
   try {
     const logsRes = localStorage.getItem('kaizen-daily-logs');
     dailyLogs = logsRes ? JSON.parse(logsRes) : {};
@@ -341,17 +360,23 @@ async function loadData() {
   } catch (e) { journalEntries = []; }
 }
 
-async function saveLogs() {
+async function persistAll() {
+  // Toujours garder une copie locale immédiate (fonctionne hors-ligne)
   try {
     localStorage.setItem('kaizen-daily-logs', JSON.stringify(dailyLogs));
-  } catch (e) { console.error('Erreur de sauvegarde', e); }
+    localStorage.setItem('kaizen-journal-entries', JSON.stringify(journalEntries));
+  } catch (e) { console.error('Erreur de sauvegarde locale', e); }
+
+  // Puis synchroniser vers Firestore si disponible
+  if (window.firebaseReady && window.db && window.userId) {
+    try {
+      await window.userDocRef().set({ dailyLogs, journalEntries }, { merge: true });
+    } catch (e) { console.error('Erreur de synchronisation Firestore', e); }
+  }
 }
 
-async function saveJournalEntries() {
-  try {
-    localStorage.setItem('kaizen-journal-entries', JSON.stringify(journalEntries));
-  } catch (e) { console.error('Erreur de sauvegarde', e); }
-}
+async function saveLogs() { await persistAll(); }
+async function saveJournalEntries() { await persistAll(); }
 
 // TABS
 document.querySelectorAll('nav.tabs button').forEach(btn => {
@@ -512,6 +537,58 @@ function renderTimeline() {
   renderJournal();
   renderTimeline();
 })();
+
+  // ===== FIREBASE =====
+  // Colle ici la configuration de TON projet Firebase
+  // (Console Firebase > Paramètres du projet > Tes applications > SDK config)
+  const firebaseConfig = {
+    apiKey: "AIzaSyCu451340vuZWS2e0a99ajIq0SEJUUEB3Q" ,
+    authDomain:"kaizen-12-mois.firebaseapp.com" 
+    projectId:"kaizen-12-mois", 
+    storageBucket:"kaizen-12-mois.firebasestorage.app" 
+    messagingSenderId,"812002748136" 
+    appId:"1:812002748136:web:3d5db295c5cb0bf98c4b5d" 
+  };
+
+  window.db = null;
+  window.userId = null;
+  window.firebaseReady = false;
+
+  window.userDocRef = function() {
+    return window.db.collection('kaizen-users').doc(window.userId);
+  };
+
+  async function initFirebase() {
+    const notConfigured = firebaseConfig.apiKey == 
+"AIzaSyCu451340vuZWS2e0a99ajIq0SEJUUEB3Q" ,;
+    if (notConfigured) {
+      console.warn('Firebase non configuré : l\\'application fonctionne en stockage local uniquement (pas de synchro multi-appareils). Voir les instructions dans le code source.');
+      return;
+    }
+    try {
+      firebase.initializeApp(firebaseConfig);
+      window.db = firebase.firestore();
+      await firebase.auth().signInAnonymously();
+      firebase.auth().onAuthStateChanged(async (user) => {
+        if (user) {
+          window.userId = user.uid;
+          window.firebaseReady = true;
+          await loadData();
+          renderDailyChecklist();
+          renderDashboard();
+          renderWeek();
+          renderJournal();
+          renderTimeline();
+        }
+      });
+    } catch (e) {
+      console.error('Erreur d\\'initialisation Firebase, utilisation du stockage local uniquement.', e);
+      window.firebaseReady = false;
+    }
+  }
+
+  initFirebase();
 </script>
 </body>
 </html>
+
