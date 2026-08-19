@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kaizen 12 Mois — Discipline Japonaise</title>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --ink: #1c1c1c;
+    --ink-soft: #555;
+    --paper: #ffffff;
+    --line: #e4e0d6;
+    --red: #b3372c;
+    --red-soft: #e8b9b2;
+    --gold: #b8925a;
+    --green: #4c6b52;
+    --shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Georgia', 'Hiragino Mincho ProN', serif;
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .app { max-width: 960px; margin: 0 auto; }
+  header {
+    text-align: center;
+    padding: 24px 0 16px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 24px;
+  }
+  header h1 {
+    font-size: 2.1em;
+    margin: 0;
+    letter-spacing: 1px;
+  }
+  header .kanji {
+    font-size: 2.6em;
+    color: var(--red);
+    display: block;
+    margin-bottom: 4px;
+  }
+  header p { color: var(--ink-soft); margin: 6px 0 0; font-style: italic; }
+
+  nav.tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  nav.tabs button {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9em;
+    color: var(--ink-soft);
+    transition: all 0.15s;
+  }
+  nav.tabs button.active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  nav.tabs button:hover:not(.active) { border-color: var(--red); color: var(--red); }
+
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Dashboard */
+  .domains-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .domain-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--gold);
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .domain-card h3 {
+    margin: 0 0 8px;
+    font-size: 1.05em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .domain-card .pct { font-size: 0.85em; color: var(--red); font-weight: bold; }
+  .bar-track {
+    background: var(--line);
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--red));
+    transition: width 0.3s;
+  }
+  .domain-card .meta { font-size: 0.78em; color: var(--ink-soft); margin-top: 6px; }
+
+  .overall-score {
+    text-align: center;
+    padding: 20px;
+  }
+  .overall-score .num {
+    font-size: 3em;
+    color: var(--red);
+    font-weight: bold;
+    display: block;
+  }
+  .overall-score .label { color: var(--ink-soft); }
+
+  /* Quotidien */
+  .date-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .date-row input[type=date] {
+    font-family: inherit;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .checklist { display: flex; flex-direction: column; gap: 10px; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fdfcf9;
+  }
+  .check-item input[type=checkbox] {
+    width: 20px; height: 20px; accent-color: var(--red); cursor: pointer;
+  }
+  .check-item label { flex: 1; cursor: pointer; }
+  .check-item .tag {
+    font-size: 0.72em;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 2px 8px;
+  }
+  .check-item.done { background: #f1f6f1; border-color: var(--green); }
+  .check-item.done label { text-decoration: line-through; color: var(--ink-soft); }
+
+  /* Semaine */
+  .week-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+  .week-table th, .week-table td {
+    border: 1px solid var(--line);
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .week-table th { background: var(--ink); color: #fff; font-weight: normal; }
+  .week-table td.domain-name { text-align: left; font-weight: bold; }
+  .week-table td.low { background: #fbeceb; }
+  .week-table td.mid { background: #fdf5e6; }
+  .week-table td.high { background: #eef4ee; }
+
+  /* Journal Hansei */
+  textarea {
+    width: 100%;
+    min-height: 100px;
+    font-family: inherit;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    resize: vertical;
+    font-size: 0.95em;
+  }
+  .journal-entry {
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  .journal-entry .je-date { font-size: 0.8em; color: var(--gold); font-weight: bold; }
+  .journal-entry .je-text { margin-top: 4px; white-space: pre-wrap; }
+  button.primary {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9em;
+    margin-top: 10px;
+  }
+  button.primary:hover { background: #942b22; }
+  button.small {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.78em;
+  }
+
+  /* Timeline */
+  .quarter {
+    border-left: 3px solid var(--gold);
+    padding: 6px 0 6px 18px;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .quarter::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 8px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  .quarter h3 { margin: 0 0 4px; color: var(--red); }
+  .quarter .weeks-label { font-size: 0.82em; color: var(--ink-soft); margin-bottom: 6px; }
+  .quarter ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.92em; }
+
+  .empty-state { text-align: center; color: var(--ink-soft); padding: 30px 10px; font-style: italic; }
+
+  footer { text-align: center; color: var(--ink-soft); font-size: 0.8em; margin-top: 30px; padding-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="kanji">改善</span>
+    <h1>Kaizen — Discipline Japonaise</h1>
+    <p>Un parcours de transformation personnelle sur 12 mois</p>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="dashboard" class="active">Tableau de bord</button>
+    <button data-tab="quotidien">Quotidien</button>
+    <button data-tab="semaine">Semaine</button>
+    <button data-tab="hansei">Journal Hansei</button>
+    <button data-tab="timeline">Parcours 12 mois</button>
+  </nav>
+
+  <div id="dashboard" class="section active">
+    <div class="card overall-score">
+      <span class="num" id="overallPct">0%</span>
+      <span class="label">Progression globale sur les 7 domaines (30 derniers jours)</span>
+    </div>
+    <div class="domains-grid" id="domainsGrid"></div>
+  </div>
+
+  <div id="quotidien" class="section">
+    <div class="card">
+      <div class="date-row">
+        <strong>Checklist du jour</strong>
+        <input type="date" id="dailyDate">
+      </div>
+      <div class="checklist" id="dailyChecklist"></div>
+    </div>
+  </div>
+
+  <div id="semaine" class="section">
+    <div class="card">
+      <strong>Bilan hebdomadaire par domaine</strong>
+      <p style="font-size:0.85em;color:var(--ink-soft);">Taux de complétion des 7 derniers jours pour chaque domaine.</p>
+      <table class="week-table" id="weekTable"></table>
+    </div>
+  </div>
+
+  <div id="hansei" class="section">
+    <div class="card">
+      <strong>反省 — Hansei (auto-réflexion)</strong>
+      <p style="font-size:0.85em;color:var(--ink-soft);">Qu'est-ce qui a bien fonctionné ? Que dois-tu corriger ?</p>
+      <textarea id="journalText" placeholder="Écris ta réflexion ici..."></textarea>
+      <button class="primary" id="saveJournal">Enregistrer</button>
+    </div>
+    <div class="card" id="journalList"></div>
+  </div>
+
+  <div id="timeline" class="section">
+    <div class="card" id="timelineContent"></div>
+  </div>
+
+  <footer>持続的な改善 — L'amélioration continue, jour après jour.</footer>
+</div>
+
+<script>
+const DOMAINS = [
+  { id: 'sante', name: 'Santé', kanji: '健康' },
+  { id: 'travail', name: 'Travail', kanji: '仕事' },
+  { id: 'finances', name: 'Finances', kanji: '財政' },
+  { id: 'relation', name: 'Relation', kanji: '関係' },
+  { id: 'spiritualite', name: 'Spiritualité', kanji: '精神' },
+  { id: 'apprentissage', name: 'Apprentissage', kanji: '学習' },
+  { id: 'famille', name: 'Famille', kanji: '家族' }
+];
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0,10);
+}
+
+let dailyLogs = {}; // { "YYYY-MM-DD": { domainId: true/false } }
+let journalEntries = []; // [{date, text}]
+
+async function loadData() {
+  try {
+    const logsRes = localStorage.getItem('kaizen-daily-logs');
+    dailyLogs = logsRes ? JSON.parse(logsRes) : {};
+  } catch (e) { dailyLogs = {}; }
+  try {
+    const jRes = localStorage.getItem('kaizen-journal-entries');
+    journalEntries = jRes ? JSON.parse(jRes) : [];
+  } catch (e) { journalEntries = []; }
+}
+
+async function saveLogs() {
+  try {
+    localStorage.setItem('kaizen-daily-logs', JSON.stringify(dailyLogs));
+  } catch (e) { console.error('Erreur de sauvegarde', e); }
+}
+
+async function saveJournalEntries() {
+  try {
+    localStorage.setItem('kaizen-journal-entries', JSON.stringify(journalEntries));
+  } catch (e) { console.error('Erreur de sauvegarde', e); }
+}
+
+// TABS
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'dashboard') renderDashboard();
+    if (btn.dataset.tab === 'semaine') renderWeek();
+    if (btn.dataset.tab === 'hansei') renderJournal();
+    if (btn.dataset.tab === 'timeline') renderTimeline();
+  });
+});
+
+// QUOTIDIEN
+const dailyDateInput = document.getElementById('dailyDate');
+dailyDateInput.value = todayStr();
+dailyDateInput.addEventListener('change', renderDailyChecklist);
+
+function renderDailyChecklist() {
+  const date = dailyDateInput.value;
+  if (!dailyLogs[date]) dailyLogs[date] = {};
+  const container = document.getElementById('dailyChecklist');
+  container.innerHTML = '';
+  DOMAINS.forEach(d => {
+    const done = !!dailyLogs[date][d.id];
+    const div = document.createElement('div');
+    div.className = 'check-item' + (done ? ' done' : '');
+    div.innerHTML = `
+      <input type="checkbox" id="chk-${d.id}" ${done ? 'checked' : ''}>
+      <label for="chk-${d.id}">${d.name} — une petite action aujourd'hui</label>
+      <span class="tag">${d.kanji}</span>
+    `;
+    const checkbox = div.querySelector('input');
+    checkbox.addEventListener('change', async () => {
+      dailyLogs[date][d.id] = checkbox.checked;
+      div.classList.toggle('done', checkbox.checked);
+      await saveLogs();
+    });
+    container.appendChild(div);
+  });
+}
+
+// DASHBOARD
+function computeDomainStats(days) {
+  const end = todayStr();
+  const stats = {};
+  DOMAINS.forEach(d => stats[d.id] = { done: 0, total: 0 });
+  for (let i = 0; i < days; i++) {
+    const date = addDays(end, -i);
+    const log = dailyLogs[date];
+    DOMAINS.forEach(d => {
+      stats[d.id].total++;
+      if (log && log[d.id]) stats[d.id].done++;
+    });
+  }
+  return stats;
+}
+
+function renderDashboard() {
+  const stats = computeDomainStats(30);
+  const grid = document.getElementById('domainsGrid');
+  grid.innerHTML = '';
+  let totalDone = 0, totalPossible = 0;
+  DOMAINS.forEach(d => {
+    const s = stats[d.id];
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+    totalDone += s.done;
+    totalPossible += s.total;
+    const card = document.createElement('div');
+    card.className = 'domain-card';
+    card.innerHTML = `
+      <h3>${d.name} <span class="pct">${pct}%</span></h3>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="meta">${s.done} / ${s.total} jours (30 derniers jours) · ${d.kanji}</div>
+    `;
+    grid.appendChild(card);
+  });
+  const overallPct = totalPossible ? Math.round((totalDone / totalPossible) * 100) : 0;
+  document.getElementById('overallPct').textContent = overallPct + '%';
+}
+
+// SEMAINE
+function renderWeek() {
+  const stats = computeDomainStats(7);
+  const table = document.getElementById('weekTable');
+  let html = '<tr><th style="text-align:left;">Domaine</th><th>7 derniers jours</th><th>%</th></tr>';
+  DOMAINS.forEach(d => {
+    const s = stats[d.id];
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+    const cls = pct < 30 ? 'low' : pct < 70 ? 'mid' : 'high';
+    html += `<tr>
+      <td class="domain-name">${d.name}</td>
+      <td>${s.done}/${s.total}</td>
+      <td class="${cls}">${pct}%</td>
+    </tr>`;
+  });
+  table.innerHTML = html;
+}
+
+// JOURNAL HANSEI
+document.getElementById('saveJournal').addEventListener('click', async () => {
+  const text = document.getElementById('journalText').value.trim();
+  if (!text) return;
+  journalEntries.unshift({ date: new Date().toISOString(), text });
+  await saveJournalEntries();
+  document.getElementById('journalText').value = '';
+  renderJournal();
+});
+
+function renderJournal() {
+  const list = document.getElementById('journalList');
+  if (journalEntries.length === 0) {
+    list.innerHTML = '<div class="empty-state">Aucune réflexion pour l\\'instant. Écris ta première entrée ci-dessus.</div>';
+    return;
+  }
+  list.innerHTML = journalEntries.map(e => {
+    const d = new Date(e.date);
+    const dateLabel = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `<div class="journal-entry"><div class="je-date">${dateLabel}</div><div class="je-text">${escapeHtml(e.text)}</div></div>`;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// TIMELINE 12 mois / 4 trimestres
+const QUARTERS = [
+  { title: 'Trimestre 1 — Fondations (semaines 1-13)', focus: 'Installer les habitudes de base dans chaque domaine, mesurer le point de départ.' },
+  { title: 'Trimestre 2 — Consolidation (semaines 14-26)', focus: 'Renforcer la régularité, corriger les domaines négligés identifiés au T1.' },
+  { title: 'Trimestre 3 — Approfondissement (semaines 27-39)', focus: 'Aller plus loin dans les domaines forts, ajuster les objectifs selon les progrès réels.' },
+  { title: 'Trimestre 4 — Intégration (semaines 40-52)', focus: 'Ancrer durablement les nouvelles habitudes, faire le bilan complet des 12 mois.' }
+];
+
+function renderTimeline() {
+  const container = document.getElementById('timelineContent');
+  container.innerHTML = QUARTERS.map((q, i) => `
+    <div class="quarter">
+      <h3>${q.title}</h3>
+      <div class="weeks-label">${q.focus}</div>
+      <ul>
+        ${DOMAINS.map(d => `<li>${d.name} : petite amélioration continue (Kaizen)</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+}
+
+// INIT
+(async function init() {
+  await loadData();
+  renderDailyChecklist();
+  renderDashboard();
+  renderWeek();
+  renderJournal();
+  renderTimeline();
+})();
+</script>
+</body>
+</html>
